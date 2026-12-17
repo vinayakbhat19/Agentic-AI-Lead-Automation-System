@@ -42,6 +42,20 @@ class Settings(BaseSettings):
     microsoft_teams_booking_url: str = ""
     booking_integration_enabled: bool = False
 
+    # External Email (SMTP) Integration
+    email_integration_enabled: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
+
+    # External Instagram / Meta Graph API Integration
+    instagram_integration_enabled: bool = False
+    instagram_access_token: str = ""
+    instagram_graph_api_version: str = "v21.0"
+
     backend_url: str = "http://127.0.0.1:8000"
 
     model_config = SettingsConfigDict(

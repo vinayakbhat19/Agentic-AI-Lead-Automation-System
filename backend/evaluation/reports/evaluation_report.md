@@ -1,6 +1,6 @@
 # Prewise Agentic AI Lead Automation — Evaluation Report
 
-- **Generated At**: 2026-12-17T03:54:22.552692+00:00
+- **Generated At**: 2026-12-17T14:17:30.350844+00:00
 - **Mode**: `mocked_offline`
 - **Dataset Size**: 39 labelled synthetic leads (isolated from production DB)
 
@@ -39,9 +39,9 @@
 | Field-Extraction Accuracy | 98.0% | 100.0% |
 | Routing Correctness | 89.2% | 100.0% |
 | Duplicate-Handling Correctness | 100.0% | 100.0% |
-| Avg Latency (ms) | 73.06 | 148.73 |
-| P95 Latency (ms) | 105.75 | 889.37 |
-| Est. Cost / Lead (USD) | $0.000114 | $0.000145 |
+| Avg Latency (ms) | 4.39 | 4.25 |
+| P95 Latency (ms) | 5.85 | 5.31 |
+| Est. Cost / Lead (USD) | $0.000114 | $0.000146 |
 
 ### Comparison Summary — Winner: `structured_guardrail_v2`
 

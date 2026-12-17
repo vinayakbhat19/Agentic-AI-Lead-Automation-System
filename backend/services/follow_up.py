@@ -17,6 +17,7 @@ from backend.agents.gemini_client import (
     GeminiTimeoutError,
 )
 from backend.config import settings
+from backend.services.integrations import dispatch_outbound_message
 from backend.database import commit_or_rollback
 from backend.database.models import FollowUpMessage, Lead, LeadQualification
 from backend.prompts import (
@@ -319,7 +320,16 @@ def execute_follow_up(
         sent_at = None
         lead.status = "parked"
     else:
-        delivery_status = "simulated_sent"
+        delivery_channel = _resolve_delivery_channel(lead, req.channel)
+        delivery = dispatch_outbound_message(
+            channel=delivery_channel,
+            to_email=lead.email,
+            instagram_user_id=lead.external_user_id,
+            subject=subject,
+            body=message_body,
+        )
+        delivery_status = delivery.delivery_status
+        safety_checks["delivery_provider"] = delivery.provider
         sent_at = now
         if not qualification.needs_human_review:
             lead.status = "follow_up_sent"

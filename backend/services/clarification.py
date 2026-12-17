@@ -23,6 +23,7 @@ from backend.schemas.qualification import QualificationResultRead
 from backend.schemas.scoring import LeadScoreRead
 from backend.services.exceptions import LeadNotFoundError, LeadOptedOutError
 from backend.services.follow_up import LeadUnderHumanReviewError, _resolve_delivery_channel
+from backend.services.integrations import dispatch_outbound_message
 from backend.services.handover import (
     detect_handover_triggers,
     flag_lead_for_human_review,
@@ -202,6 +203,13 @@ def send_simulated_clarification(
             QualificationResultRead.model_validate(qualification),
         )
 
+    delivery = dispatch_outbound_message(
+        channel=channel,
+        to_email=lead.email,
+        instagram_user_id=lead.external_user_id,
+        subject=subject,
+        body=message_body,
+    )
     record = FollowUpMessage(
         lead_id=lead.id,
         qualification_id=qualification.id,
@@ -216,12 +224,13 @@ def send_simulated_clarification(
         meeting_platform=None,
         booking_url=None,
         booking_status="not_applicable",
-        delivery_status="simulated_sent",
+        delivery_status=delivery.delivery_status,
         idempotency_key=idempotency_key,
         safety_checks={
             "template_id": "warm_clarification_v1",
             "approved_by_human": True,
-            "simulated_only": True,
+            "simulated_only": delivery.delivery_status == "simulated_sent",
+            "delivery_provider": delivery.provider,
             "passed": True,
         },
         sent_at=datetime.now(timezone.utc),

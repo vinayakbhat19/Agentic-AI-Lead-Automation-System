@@ -1,6 +1,9 @@
 """Streamlit CRM & Operations Dashboard for the Prewise Lead Automation System."""
 
 import os
+import socket
+import threading
+import time
 from typing import Any
 
 from dotenv import load_dotenv
@@ -9,6 +12,45 @@ import streamlit as st
 from frontend.api_client import BackendAPIError, PrewiseAPIClient
 
 load_dotenv()
+
+
+@st.cache_resource
+def _ensure_embedded_backend() -> bool:
+    """Start the FastAPI backend in a background thread when not already running (for Streamlit Cloud)."""
+    try:
+        for key, value in st.secrets.items():
+            if isinstance(value, str) and key not in os.environ:
+                os.environ[key] = value
+    except Exception:
+        pass
+
+    backend_url = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+    if not backend_url.startswith(("http://127.0.0.1:8000", "http://localhost:8000")):
+        return False
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        if sock.connect_ex(("127.0.0.1", 8000)) == 0:
+            return True
+
+    import uvicorn
+
+    thread = threading.Thread(
+        target=uvicorn.run,
+        args=("backend.main:app",),
+        kwargs={"host": "127.0.0.1", "port": 8000, "log_level": "warning"},
+        daemon=True,
+    )
+    thread.start()
+
+    for _ in range(30):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            if sock.connect_ex(("127.0.0.1", 8000)) == 0:
+                return True
+        time.sleep(0.2)
+    return False
+
+
+_ensure_embedded_backend()
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
 
