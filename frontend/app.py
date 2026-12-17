@@ -1,10 +1,16 @@
 """Streamlit CRM & Operations Dashboard for the Prewise Lead Automation System."""
 
 import os
+from pathlib import Path
 import socket
+import sys
 import threading
 import time
 from typing import Any
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from dotenv import load_dotenv
 import streamlit as st
