@@ -1,0 +1,11 @@
+[project]
+name = "prewise-lead-automation"
+version = "0.1.0"
+description = "Prewise AI Engineer Assignment: Agentic AI Lead Automation System"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"

@@ -1,0 +1,55 @@
+flowchart TB
+    %% Prewise Agentic AI Lead Automation — System Architecture
+    subgraph Channels["1. External Channels & Simulation UI"]
+        IG["Instagram Webhook\n(DM / Comment / Lead Form)"]
+        WEB["Website Form\n(Enquiry Submission)"]
+        UI["Streamlit CRM Dashboard\n(frontend/app.py + api_client.py)"]
+    end
+
+    subgraph API["2. FastAPI Backend (backend/main.py + api/router.py)"]
+        ROUTES["REST Routes (/health, /api/v1/*)\nwebhooks, enquiries, leads, qualification,\nclarification, scoring, follow-ups, reviews"]
+        SEC["Security & Privacy Middleware\n<untrusted_lead_data> isolation, PII log masking,\nopt-out & handover trigger detection"]
+    end
+
+    subgraph Capture["3. Ingestion, Deduplication & Storage"]
+        CAP["Lead Capture & Dedup Service\n(backend/services/lead_capture.py)\nPayload hash idempotency + cross-channel merge"]
+        DB[("SQLite + SQLAlchemy 2.0\nleads | incoming_events\nlead_qualifications | follow_up_messages")]
+    end
+
+    subgraph Qual["4. LangGraph + Gemini AI Qualification"]
+        LG["LangGraph StateGraph (qualification_graph.py)\nvalidate_input -> extract -> generate_questions\n-> finalize_complete / finalize_invalid"]
+        GEM["GeminiLLMClient + QualificationAgent\nModel: gemini-3.5-flash-lite (google-genai)\nPydantic validation + JSON repair retries"]
+    end
+
+    subgraph Clarification["5. Clarification -> Reply -> Requalification Cycle"]
+        APPROVE["Human Approval Gate\nPOST /clarification/approve"]
+        SIMSEND["Simulated Clarification Send\nPOST /clarification/send (FollowUpMessage)"]
+        REPLY["Customer Reply Ingestion\nPOST /clarification/respond\nAppends IncomingEvent + updates missing fields"]
+        REQUAL["Requalification with Full Context\nconversation_history + prior_qualification\n-> Auto-rescores & updates routing"]
+    end
+
+    subgraph Decision["6. Scoring, Handover & Simulated Outreach"]
+        SCORE["Weighted Scoring & Decision Engine (scoring.py)\nReq 30 | Budget 30 | Timeline 25 | Authority 15\nHot >=75 | Warm >=45 | Min Conf 0.60\nPreserves existing review_status on rescore"]
+        HR["Human Handover Queue (handover.py)\nLegal, Abuse, Complaint, Prompt Injection,\nHuman Requested, Low Confidence, Incomplete"]
+        FU["FollowUpAgent & Templates (follow_up.py)\nHot: Google Meet / MS Teams Invite (Simulated)\nWarm: Clarification Follow-up | Cold: Nurture/Park"]
+    end
+
+    IG --> ROUTES
+    WEB --> ROUTES
+    UI <--> ROUTES
+    ROUTES --> SEC --> CAP --> DB
+
+    DB --> LG
+    LG <--> GEM
+    LG --> DB
+
+    DB --> APPROVE --> SIMSEND --> REPLY --> REQUAL
+    REQUAL -->|"force=True + history"| LG
+
+    DB --> SCORE
+    SCORE -->|"Incomplete / Low Conf / Sensitive"| HR
+    SCORE -->|"Cleared / Eligible"| FU
+    SCORE -.->|"Preserves review_status"| HR
+    HR -->|"Cleared by Reviewer"| FU
+    FU --> DB
+    HR <--> UI
